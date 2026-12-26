@@ -9,7 +9,7 @@ async function val(sql:string,args:unknown[]=[]):Promise<any>{return Object.valu
 beforeAll(async()=>{
  pg=new PGlite();
  await pg.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create schema storage; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth,storage to authenticated,anon; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]); create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text); alter table storage.objects enable row level security; create publication supabase_realtime; alter default privileges in schema public grant select,insert,update,delete on tables to authenticated; grant select,insert,update,delete on storage.objects to authenticated; grant usage on schema public to anon,authenticated,service_role;`);
- for(const file of ["001_schema.sql","002_security_workflows.sql","003_services.sql","004_admin_services.sql","005_operations.sql","006_workflow_hardening.sql"]){let sql=readFileSync("supabase/migrations/"+file,"utf8").replace("create extension if not exists pgcrypto;","");await pg.exec(sql);}
+ for(const file of ["001_schema.sql","002_security_workflows.sql","003_services.sql","004_admin_services.sql","005_operations.sql","006_workflow_hardening.sql","007_notification_access.sql"]){let sql=readFileSync("supabase/migrations/"+file,"utf8").replace("create extension if not exists pgcrypto;","");await pg.exec(sql);}
  await pg.query("insert into auth.users values ($1,'a@test.invalid',now()),($2,'b@test.invalid',now()),($3,'staff@test.invalid',now()),($4,'reporter@test.invalid',now())",[A,B,S,R]);
  await as(A);ia=await val("select register_institution('Alpha College')");
  cat=await val("select id from categories where institution_id=$1 limit 1",[ia]);room=await val("select id from rooms where institution_id=$1 limit 1",[ia]);dep=await val("select department_id from categories where id=$1",[cat]);
@@ -81,4 +81,13 @@ it("skips queued emails for deactivated members and suspended institutions",asyn
  expect((await pg.query("select * from claim_email_batch()")).rows).toHaveLength(0);
  expect(await val("select count(*) from notifications where institution_id=$1 and email_state='pending'",[ia])).toBe(0);
  await pg.query("update institutions set active=true where id=$1",[ia]);
+});
+
+it("former assigned staff cannot read ticket notifications after reassignment",async()=>{
+ await pg.exec("reset role");await pg.query("update institution_members set active=true where institution_id=$1 and user_id=$2",[ia,S]);
+ await pg.query("update tickets set assigned_staff=$2,status='ASSIGNED' where id=$1",[t,S]);
+ await pg.query("insert into notifications(institution_id,user_id,ticket_id,message) values($1,$2,$3,'Assignment')",[ia,S,t]);
+ await as(S);expect(Number(await val("select count(*) from notifications where ticket_id=$1",[t]))).toBeGreaterThan(0);
+ await pg.exec("reset role");await pg.query("update tickets set assigned_staff=null where id=$1",[t]);
+ await as(S);expect(Number(await val("select count(*) from notifications where ticket_id=$1",[t]))).toBe(0);
 });
