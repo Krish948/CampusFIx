@@ -656,3 +656,10 @@ Never commit `.env`, `.env.local`, service-role keys, API keys, or credentials.
 <p align="center">
   <strong>CampusFix — report it, route it, resolve it.</strong>
 </p>
+
+
+## Sign-in portals and joining an existing institution
+
+The public Log in page offers six portals: Student, Faculty, Maintenance Staff, Department Coordinator, Institution Admin and Platform Super Admin. The choice is a navigation preference only; the server-authorized membership determines access. New institution registration is separate from existing institution access and is available from the Institution Admin portal in the UI. The registration RPC creates a new isolated tenant, not admin access to an existing one.
+
+Existing students, faculty, staff and coordinators must be invited by an admin from People → Invite member. Copy the generated link, open it in a separate browser session, and register or sign in with the invited email. Confirm the email if required, then accept the invitation. A signed-in user without membership can also paste an invitation link or token. Use distinct accounts to test roles; never manually change a user’s role from the client. A platform admin is provisioned only by a trusted database operator.
