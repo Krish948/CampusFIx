@@ -1,0 +1,3 @@
+import {Slot} from "@radix-ui/react-slot";import {cva} from "class-variance-authority";import {twMerge} from "tailwind-merge";import type {ButtonHTMLAttributes} from "react";
+const variants=cva("btn",{variants:{variant:{default:"primary",outline:"outline",ghost:"ghost",danger:"danger"}},defaultVariants:{variant:"default"}});
+export function Button({variant="default",asChild=false,className,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:"default"|"outline"|"ghost"|"danger";asChild?:boolean}){const C=asChild?Slot:"button";return <C className={twMerge(variants({variant}),className)} {...props}/>;}
