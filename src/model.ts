@@ -8,3 +8,11 @@ export function actions(t:Ticket,role:Role,user:string):Status[]{const a:Status[
 export const label=(s:string)=>s.toLowerCase().replaceAll("_"," ").replace(/^./,x=>x.toUpperCase());
 export function csv(rows:Row[]){if(!rows.length)return "";const keys=Object.keys(rows[0]);const cell=(v:unknown)=>{let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};return [keys.map(cell).join(","),...rows.map(r=>keys.map(k=>cell(r[k])).join(","))].join("\n");}
 export function download(name:string,data:string,type="text/csv"){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+
+// Assignment RPC expects auth.users.id, not institution_members.id.
+export function staffAssignmentOptions(members:Row[],department:string|null,recommendations:Row[]=[]):Row[]{
+ const workload=new Map(recommendations.map(r=>[r.user_id,Number(r.workload)]));
+ return members.filter(m=>m.role==="staff"&&m.active&&m.available&&m.department_id===department)
+ .map(m=>({id:m.user_id,name:(m.full_name||m.user_id)+(workload.has(m.user_id)?" · "+workload.get(m.user_id)+" active":""),workload:workload.get(m.user_id)??Number.MAX_SAFE_INTEGER}))
+ .sort((a,b)=>a.workload-b.workload||a.name.localeCompare(b.name));
+}
